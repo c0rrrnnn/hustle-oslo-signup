@@ -67,7 +67,7 @@ export function priceOrder(nights: NightRequest[], now: Date, clientAmount?: unk
         : "standard";
     const amount = ticket.prices[tier];
     if (!Number.isInteger(amount) || amount <= 0) return { ok: false, error: "Ticket has no price." };
-    const kind = event.type === "class" ? "Class" : "Social";
+    const kind = event.type === "class" || event.type === "beginners" ? "Class" : "Social";
     priced.push({
       eventId: event.id,
       eventDate: event.date,

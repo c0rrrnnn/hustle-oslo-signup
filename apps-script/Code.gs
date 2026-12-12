@@ -287,7 +287,7 @@ function ensureHeaders_(sheet) {
 }
 
 function buildTabName_(data) {
-  var kind = data.eventType === "class" ? "Class" : "Social";
+  var kind = data.eventType === "class" || data.eventType === "beginners" ? "Class" : "Social";
   return (
     (data.eventDate || "undated") +
     " " +

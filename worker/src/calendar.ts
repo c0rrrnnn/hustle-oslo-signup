@@ -11,9 +11,13 @@ const CALENDAR_NAMES = {
   socialNight: "Social",
 } as const;
 
+function classNightType(eventType: string): boolean {
+  return eventType === "class" || eventType === "beginners";
+}
+
 export function calendarName(ticketId: string, eventType: string): string {
   if (ticketId === "beginners" || ticketId === "intermediate" || ticketId === "bundle") return CALENDAR_NAMES[ticketId];
-  if (ticketId === "social") return eventType === "class" ? CALENDAR_NAMES.socialClass : CALENDAR_NAMES.socialNight;
+  if (ticketId === "social") return classNightType(eventType) ? CALENDAR_NAMES.socialClass : CALENDAR_NAMES.socialNight;
   return "Class";
 }
 
@@ -44,6 +48,11 @@ export function calendarBaseFor(order: StoredOrder, env: { WORKER_PUBLIC_URL?: s
 
 /** Class or social window. The stored night start/end is the whole evening. */
 export function ticketSpan(night: PricedNight): { start: string; end: string } {
+  // Beginners night: class 18:00–19:00, then social straight through to 21:00 (no intermediate hour).
+  if (night.eventType === "beginners") {
+    if (night.ticketId === "beginners") return { start: "18:00", end: "19:00" };
+    if (night.ticketId === "social") return { start: "19:00", end: "21:00" };
+  }
   if (night.ticketId === "beginners") return { start: "18:00", end: "19:00" };
   if (night.ticketId === "intermediate") return { start: "19:00", end: "20:00" };
   if (night.ticketId === "bundle") return { start: "18:00", end: "20:00" };
