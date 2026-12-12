@@ -139,7 +139,7 @@ test("GET /ics serves a paid booking and hides every other status", async () => 
 test("a social-only night stays Social from 18:00 to 20:00", async () => {
   const socialOnly = "33333333-3333-4333-8333-333333333333";
   const { kv, env } = await checkout(
-    [{ eventId: "2026-12-14-social-gymsalen", ticketId: "social", priceTier: "standard" }],
+    [{ eventId: "2026-10-19-social-gymsalen", ticketId: "social", priceTier: "standard" }],
     socialOnly,
   );
   await markPaid(kv, socialOnly);
@@ -148,9 +148,57 @@ test("a social-only night stays Social from 18:00 to 20:00", async () => {
   const body = unfold(await response.text());
   assert.match(body, /SUMMARY:Hustle Oslo: Social\r\n/);
   assert.equal(body.includes("Social Only"), false);
-  assert.match(body, /DTSTART;TZID=Europe\/Oslo:20261214T180000/);
-  assert.match(body, /DTEND;TZID=Europe\/Oslo:20261214T200000/);
+  assert.match(body, /DTSTART;TZID=Europe\/Oslo:20261019T180000/);
+  assert.match(body, /DTEND;TZID=Europe\/Oslo:20261019T200000/);
   assert.match(body, /DESCRIPTION:Room: Gymsalen/);
+});
+
+test("14 Dec beginners night calendars class 18:00–19:00 and social 19:00–21:00", async () => {
+  const classOrder = "44444444-4444-4444-8444-444444444444";
+  const socialOrder = "55555555-5555-4555-8555-555555555555";
+  const classCheckout = await checkout(
+    [{ eventId: "2026-12-14-beginners-gymsalen", ticketId: "beginners", priceTier: "standard" }],
+    classOrder,
+  );
+  await markPaid(classCheckout.kv, classOrder);
+  const classBody = unfold(await (await handleRequest(new Request(`https://payments.test/ics?order=${classOrder}`), classCheckout.env, { now: () => NOW })).text());
+  assert.match(classBody, /SUMMARY:Hustle Oslo: Beginner class/);
+  assert.match(classBody, /DTSTART;TZID=Europe\/Oslo:20261214T180000/);
+  assert.match(classBody, /DTEND;TZID=Europe\/Oslo:20261214T190000/);
+  assert.match(classBody, /DESCRIPTION:Room: Gymsalen/);
+  assert.equal(classBody.includes("Intermediate"), false);
+  const classGoogle = googleCalendarUrl((await getOrder(classCheckout.kv, classOrder))!.nights[0]);
+  assert.match(classGoogle, /dates=20261214T170000Z\/20261214T180000Z/);
+  assert.equal(new URL(classGoogle).searchParams.get("details"), "Room: Gymsalen");
+
+  const socialCheckout = await checkout(
+    [{ eventId: "2026-12-14-beginners-gymsalen", ticketId: "social", priceTier: "student" }],
+    socialOrder,
+  );
+  await markPaid(socialCheckout.kv, socialOrder);
+  const socialNight = (await getOrder(socialCheckout.kv, socialOrder))!.nights[0];
+  assert.equal(socialNight.eventType, "beginners");
+  assert.equal(socialNight.ticketName, "Social only");
+  assert.equal(socialNight.amount, 50);
+  assert.equal(socialNight.priceTier, "standard");
+  assert.equal(socialNight.sheetTabHint, "2026-12-14 Class Gymsalen");
+  const socialBody = unfold(await (await handleRequest(new Request(`https://payments.test/ics?order=${socialOrder}`), socialCheckout.env, { now: () => NOW })).text());
+  assert.match(socialBody, /SUMMARY:Hustle Oslo: Social Only\r\n/);
+  assert.match(socialBody, /DTSTART;TZID=Europe\/Oslo:20261214T190000/);
+  assert.match(socialBody, /DTEND;TZID=Europe\/Oslo:20261214T210000/);
+  assert.match(socialBody, /DESCRIPTION:Room: Gymsalen/);
+  const socialGoogle = googleCalendarUrl(socialNight);
+  assert.match(socialGoogle, /dates=20261214T180000Z\/20261214T200000Z/);
+  assert.equal(new URL(socialGoogle).searchParams.get("text"), "Hustle Oslo: Social Only");
+
+  const posted = appsScriptBodies((await getOrder(classCheckout.kv, classOrder))!, "shared-secret-value", "https://payments.test");
+  assert.equal(posted[0].eventType, "beginners");
+  assert.equal(posted[0].eventStart, "18:00");
+  assert.equal(posted[0].eventEnd, "21:00");
+  assert.equal(posted[0].eventLocation, "Gymsalen");
+  assert.equal(posted[0].ticketName, "Beginner class");
+  assert.equal(posted[0].amount, 150);
+  assert.equal(posted[0].sheetTabHint, "2026-12-14 Class Gymsalen");
 });
 
 test("the confirmation post carries hosted calendar links and not the customer", async () => {

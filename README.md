@@ -36,8 +36,10 @@ A preview server may already be running on port **8765** on the shared box.
 ## Product rules (do not invent extras)
 
 - **Class nights:** Beginners 18:00–19:00 · Intermediate 19:00–20:00 · Social 20:00–21:00  
+- **Beginners nights** (`type: "beginners"`, for example Mon 14 Dec 2026): Beginners 18:00–19:00 · Social 19:00–21:00. Tickets are Beginner class and Social only. No intermediate class and no two-class bundle. The evening is still 18:00–21:00.
 - **Social-only nights:** Social 18:00–20:00  
 - Class tickets: Beginner class 150/100 · Intermediate class 150/100 · Two class bundle 220/150 (Save 15%) · Social only 50. Class booking includes social after. Student = honour system, chosen on the first sheet step. No caps.
+- Beginners nights: Beginner class 150/100 (social included) · Social only 50. Same prices as a class night. The worker rejects intermediate and bundle for that event id.
 - Social-only nights: 50 kr only.
 - Book anytime before **18:00** on the day (Europe/Oslo). Past nights are hidden.
 - Flow: **Intro (landing) → Are you a student? → Select a date → Confirm selection → Your details → Checkout → confirmation**. On screens wider than 600px, details and checkout are one screen (details on the left, order on the right). Payment failure stays on a Checkout screen with the error banner and another attempt.
@@ -143,7 +145,7 @@ Re-deploy the Web App after editing `Code.gs` (**Deploy → Manage deployments �
 
 ## Editing events
 
-Update `events.js` only. Keep `weekday` correct (2026 class/social dates in the brief are Mondays). Hide-past logic uses Europe/Oslo and treats a night as closed at 18:00 on that date.
+Update `events.js` and the matching list in `worker/src/catalog.ts`. The worker test fails if prices, ids, or types drift. Keep `weekday` correct (2026 class/social dates in the brief are Mondays). Hide-past logic uses Europe/Oslo and treats a night as closed at 18:00 on that date. A night with only a beginners class uses `type: "beginners"` so the signup sheet and the worker offer Beginner class and Social only.
 
 ## Smoke checks
 

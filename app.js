@@ -255,6 +255,11 @@
   function ticketTime(ev, ticketId) {
     if (!ev) return "";
     if (ev.type === "social") return ev.start + "–" + ev.end;
+    // Beginners night: social starts when the class ends, and runs until the evening ends.
+    if (ev.type === "beginners") {
+      if (ticketId === "beginners") return "18:00–19:00";
+      return "19:00–21:00";
+    }
     if (ticketId === "beginners") return "18:00–19:00";
     if (ticketId === "intermediate") return "19:00–20:00";
     if (ticketId === "bundle") return "18:00–20:00";
@@ -348,7 +353,7 @@
   }
 
   function sheetTabName(ev) {
-    const kind = ev.type === "class" ? "Class" : "Social";
+    const kind = ev.type === "class" || ev.type === "beginners" ? "Class" : "Social";
     return ev.date + " " + kind + " " + ev.location;
   }
 
@@ -453,6 +458,7 @@
   }
 
   function upcomingKind(ev) {
+    if (ev.type === "beginners") return "Beginners & social";
     if (ev.type === "class") return "Class & social";
     if (ev.type === "social") return "Social only";
     return ev.label || "Event";
@@ -888,8 +894,10 @@
       }
       const selected = state.selections.some((s) => s.event.date === key);
       const focused = state.calendarFocusDate === key;
-      const type = dayEvents.some((ev) => ev.type === "class") ? "class" : "social";
-      const kind = type === "class" ? "Class and social" : "Social only";
+      const classLike = dayEvents.some((ev) => ev.type === "class" || ev.type === "beginners");
+      const type = classLike ? "class" : "social";
+      const beginnersOnly = dayEvents.some((ev) => ev.type === "beginners") && !dayEvents.some((ev) => ev.type === "class");
+      const kind = beginnersOnly ? "Beginners and social" : type === "class" ? "Class and social" : "Social only";
       const label = d + " " + MONTH_NAMES[m - 1] + " " + y + ", " + kind + (selected ? ", selected" : "");
       // The ring marks only the date being viewed. A date with a pick that is
       // not being viewed keeps just the grey fill, so earlier dates do not stay circled.
@@ -3205,7 +3213,7 @@
 
   function calendarName(ticketId, eventType) {
     if (ticketId === "beginners" || ticketId === "intermediate" || ticketId === "bundle") return CALENDAR_NAMES[ticketId];
-    if (ticketId === "social") return eventType === "class" ? CALENDAR_NAMES.socialClass : CALENDAR_NAMES.socialNight;
+    if (ticketId === "social") return eventType === "class" || eventType === "beginners" ? CALENDAR_NAMES.socialClass : CALENDAR_NAMES.socialNight;
     return "Class";
   }
 

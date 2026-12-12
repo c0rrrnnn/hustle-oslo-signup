@@ -28,6 +28,24 @@ test("nights picked 16 Nov, then 2 Nov, then 9 Nov list as 2, 9, 16 Nov", () => 
   assert.deepEqual(list.map((s) => s.event.date), ["2026-11-02", "2026-11-09", "2026-11-16"]);
 });
 
+test("ticket times keep class nights, beginners nights, and social-only nights apart", () => {
+  const src = body("function ticketTime(", "function ticketNote(");
+  const box: { ticketTime?: (ev: { type: string; start: string; end: string }, ticketId: string) => string } = {};
+  vm.runInNewContext(src + "\nthis.ticketTime = ticketTime;", box);
+  const ticketTime = box.ticketTime;
+  assert.ok(ticketTime);
+  const classNight = { type: "class", start: "18:00", end: "21:00" };
+  assert.equal(ticketTime(classNight, "beginners"), "18:00–19:00");
+  assert.equal(ticketTime(classNight, "intermediate"), "19:00–20:00");
+  assert.equal(ticketTime(classNight, "bundle"), "18:00–20:00");
+  assert.equal(ticketTime(classNight, "social"), "20:00–21:00");
+  const beginnersNight = { type: "beginners", start: "18:00", end: "21:00" };
+  assert.equal(ticketTime(beginnersNight, "beginners"), "18:00–19:00");
+  assert.equal(ticketTime(beginnersNight, "social"), "19:00–21:00");
+  const socialNight = { type: "social", start: "18:00", end: "20:00" };
+  assert.equal(ticketTime(socialNight, "social"), "18:00–20:00");
+});
+
 test("on the same night Beginners comes before Intermediate before Social", () => {
   const sortSelections = sorter();
   const list = [pick("2026-12-07", "social"), pick("2026-12-07", "intermediate"), pick("2026-11-02", "social"), pick("2026-12-07", "beginners")];

@@ -27,7 +27,7 @@ test("catalogue prices and nights match events.js", () => {
     assert.equal(ours.end, event.end);
     assert.equal(ours.label, event.label);
   }
-  for (const type of ["class", "social"] as const) {
+  for (const type of ["class", "social", "beginners"] as const) {
     assert.equal(TICKETS[type].length, tickets[type].length);
     for (const ticket of tickets[type]) {
       const ours = TICKETS[type].find((item) => item.id === ticket.id);
@@ -91,6 +91,46 @@ test("sums nights and ignores a client amount", () => {
   assert.equal(priced.nights[0].amount + priced.nights[1].amount, 200);
 });
 
+test("14 Dec 2026 prices beginners and social only", () => {
+  const id = "2026-12-14-beginners-gymsalen";
+  const standard = priceOrder([{ eventId: id, ticketId: "beginners", priceTier: "standard" }], NOW);
+  assert.equal(standard.ok, true);
+  if (!standard.ok) return;
+  assert.equal(standard.amountNok, 150);
+  assert.equal(standard.nights[0].ticketName, "Beginner class");
+  assert.equal(standard.nights[0].eventType, "beginners");
+  assert.equal(standard.nights[0].eventLabel, "Beginners & social");
+  assert.equal(standard.nights[0].eventLocation, "Gymsalen");
+  assert.equal(standard.nights[0].eventVenue, "Sentralen, Oslo");
+  assert.equal(standard.nights[0].eventStart, "18:00");
+  assert.equal(standard.nights[0].eventEnd, "21:00");
+  assert.equal(standard.nights[0].sheetTabHint, "2026-12-14 Class Gymsalen");
+
+  const student = priceOrder([{ eventId: id, ticketId: "beginners", priceTier: "student" }], NOW);
+  assert.equal(student.ok, true);
+  if (student.ok) assert.equal(student.amountNok, 100);
+
+  const social = priceOrder([{ eventId: id, ticketId: "social", priceTier: "student" }], NOW, 1);
+  assert.equal(social.ok, true);
+  if (social.ok) {
+    assert.equal(social.amountNok, 50);
+    assert.equal(social.nights[0].priceTier, "standard");
+    assert.equal(social.nights[0].ticketName, "Social only");
+  }
+
+  assert.equal(priceOrder([{ eventId: id, ticketId: "intermediate", priceTier: "standard" }], NOW).ok, false);
+  assert.equal(priceOrder([{ eventId: id, ticketId: "bundle", priceTier: "standard" }], NOW).ok, false);
+  assert.equal(priceOrder([{ eventId: "2026-12-14-social-gymsalen", ticketId: "social" }], NOW).ok, false);
+  assert.equal(
+    priceOrder([{ eventId: "2026-11-02-class-gymsalen", ticketId: "intermediate", priceTier: "standard" }], NOW).ok,
+    true,
+  );
+  assert.equal(
+    priceOrder([{ eventId: "2026-11-02-class-gymsalen", ticketId: "bundle", priceTier: "student" }], NOW).ok,
+    true,
+  );
+});
+
 test("rejects unknown nights, wrong tickets, duplicates, and closed nights", () => {
   assert.equal(priceOrder([{ eventId: "nope", ticketId: "social" }], NOW).ok, false);
   const nov9 = priceOrder(
@@ -105,7 +145,7 @@ test("rejects unknown nights, wrong tickets, duplicates, and closed nights", () 
     assert.equal(nov9.nights[0].eventEnd, "21:00");
   }
   assert.equal(
-    priceOrder([{ eventId: "2026-12-14-social-gymsalen", ticketId: "beginners" }], NOW).ok,
+    priceOrder([{ eventId: "2026-10-19-social-gymsalen", ticketId: "beginners" }], NOW).ok,
     false,
   );
   assert.equal(
